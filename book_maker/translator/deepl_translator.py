@@ -12,7 +12,7 @@ from rich import print
 
 class DeepL(Base):
     """
-    caiyun translator
+    DeepL translator
     """
 
     def __init__(self, key, language, **kwargs) -> None:
