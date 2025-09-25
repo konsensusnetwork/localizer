@@ -39,3 +39,15 @@ pdm run bbook_maker --book_name books/tsi-nl/ch02.qmd --model gemini  --prompt p
 pdm run bbook_maker --book_name books/bm-al/ch00.md --model gemini --prompt prompts/al-translation.prompt.md --batch_size=5 --single_translate --language Albanian --gemini_key REDACTED_GEMINI_API_KEY --model_list gemini-2.5-pro-preview-06-05
 
 pdm run dir_process books/tsi-fr --model gemini --prompt prompts/fr/fr-edit-2.prompt.md --batch_size=5 --single_translate --language fr --gemini_key REDACTED_GEMINI_API_KEY --model_list gemini-2.5-pro
+
+pdm run bbook_maker --book_name books/TOMS_EN.md --model gemini --prompt prompts/es/es-translation.prompt.md --batch_size=5 --single_translate --language es --gemini_key REDACTED_GEMINI_API_KEY --model_list gemini-2.5-pro
+
+pdm run bbook_maker --book_name books/TOMS_EN.md --model gemini --prompt prompts/it-translation-2.prompt.md --batch_size=5 --single_translate --language it --gemini_key REDACTED_GEMINI_API_KEY --model_list gemini-2.5-pro
+
+pdm run bbook_maker --book_name books/OTALP/OTALP_EN.md --model gemini --prompt prompts/es/es-translation.prompt.md --batch_size=5 --single_translate --language es --gemini_key REDACTED_GEMINI_API_KEY --model_list gemini-2.5-pro
+
+pdm run bbook_maker --book_name books/JB/CH11.md --model gemini --prompt prompts/en/en-copy-edit.prompt.md --batch_size=5 --single_translate --language en --gemini_key REDACTED_GEMINI_API_KEY --model_list gemini-2.5-pro
+
+pdm run bbook_maker --book_name books/JB/CH11.md --model gemini --prompt prompts/en/en-edit.prompt.md --batch_size=5 --single_translate --language en --gemini_key REDACTED_GEMINI_API_KEY --model_list gemini-2.5-pro
+
+pdm run bbook_maker --book_name books/JB/CH08.md --model gemini --prompt prompts/en/en-translation.prompt.md --batch_size=5 --single_translate --language en --gemini_key REDACTED_GEMINI_API_KEY --model_list gemini-2.5-pro
