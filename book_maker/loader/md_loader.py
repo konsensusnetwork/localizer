@@ -1,3 +1,4 @@
+import json
 import sys
 from pathlib import Path
 import datetime
@@ -11,11 +12,16 @@ except ImportError:
     TQDM_AVAILABLE = False
     # Simple fallback progress indicator
     class SimpleTqdm:
-        def __init__(self, iterable=None, total=None, desc=None):
+        def __init__(self, iterable=None, total=None, desc=None, unit=None):
             self.iterable = iterable
-            self.total = total or len(iterable) if iterable is not None else 0
+            self.total = total or (len(iterable) if iterable is not None else 0)
             self.desc = desc
+            self.unit = unit
             self.current = 0
+            self.print_progress()
+
+        def set_description(self, desc=None):
+            self.desc = desc
             self.print_progress()
 
         def __iter__(self):
@@ -146,18 +152,23 @@ class MarkdownBookLoader(BaseBookLoader):
                 total=len(sliced_list)
             )
             
-            for paragraphs in progress_bar:
+            for batch_idx, paragraphs in enumerate(progress_bar):
                 batch_text = "\n\n".join(paragraphs)
                 if self._is_special_text(batch_text):
                     continue
-                if not self.resume or index >= len(self.p_to_save):
+                if self.resume and batch_idx < len(self.p_to_save):
+                    temp = self.p_to_save[batch_idx]
+                    if not self.single_translate:
+                        self.bilingual_result.append(batch_text)
+                    self.bilingual_result.append(temp)
+                else:
                     try:
                         max_retries = 3
                         retry_count = 0
                         while retry_count < max_retries:
                             try:
                                 # Update progress bar description with current batch number
-                                progress_bar.set_description(f"Translating batch {index//self.batch_size + 1}/{len(sliced_list)}")
+                                progress_bar.set_description(f"Translating batch {batch_idx + 1}/{len(sliced_list)}")
                                 
                                 temp = self.translate_model.translate(batch_text)
                                 # Ensure temp is not None and is a string
@@ -257,10 +268,10 @@ class MarkdownBookLoader(BaseBookLoader):
 
     def _save_progress(self):
         try:
-            # Filter out None values before joining
+            # Filter out None values and preserve multi-line batches with JSON
             filtered_content = [item for item in self.p_to_save if item is not None]
             with open(self.bin_path, "w", encoding="utf-8") as f:
-                f.write("\n".join(filtered_content))
+                json.dump(filtered_content, f, ensure_ascii=False)
         except Exception as e:
             print(f"Failed to save progress: {e}")
             raise Exception("can not save resume file")
@@ -268,7 +279,10 @@ class MarkdownBookLoader(BaseBookLoader):
     def load_state(self):
         try:
             with open(self.bin_path, encoding="utf-8") as f:
-                self.p_to_save = f.read().splitlines()
+                data = json.load(f)
+            if not isinstance(data, list):
+                raise ValueError("invalid resume state")
+            self.p_to_save = data
         except Exception as e:
             raise Exception("can not load resume file") from e
 

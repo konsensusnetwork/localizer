@@ -131,11 +131,10 @@ class Gemini(Base):
 
     def calculate_cost(self, input_tokens, output_tokens, model_name, input_uncached_tokens=0):
         """Calculate cost based on token usage and model pricing."""
-        # Get base model name without version suffix
-        base_model = model_name.split("-")[0] + "-" + model_name.split("-")[1]
-        
-        # Get pricing for the model
-        pricing = GEMINI_PRICING.get(base_model, GEMINI_PRICING["gemini-1.5-pro"])
+        pricing = next(
+            (GEMINI_PRICING[k] for k in sorted(GEMINI_PRICING, key=len, reverse=True) if model_name.startswith(k)),
+            GEMINI_PRICING["gemini-1.5-pro"],
+        )
         
         # Calculate cached vs uncached input tokens
         input_cached_tokens = input_tokens - input_uncached_tokens

@@ -8,6 +8,7 @@ python process_md_dir.py quarto --model openai --model_list o3-mini --prompt pro
 """
 
 import os
+import shlex
 import sys
 import subprocess
 from pathlib import Path
@@ -44,10 +45,10 @@ def main():
     
     # Get the directory and remaining arguments
     directory = sys.argv[1]
-    bbook_args = ' '.join(sys.argv[2:])
+    bbook_args = sys.argv[2:]
     
     print(f"Directory: {directory}")
-    print(f"Additional arguments: {bbook_args}")
+    print(f"Additional arguments: {shlex.join(bbook_args)}")
     
     # Find markdown files
     md_files = find_markdown_files(directory)
@@ -75,13 +76,13 @@ def main():
         relative_path = os.path.relpath(file_path, directory)
         print(f"\n[{i}/{len(md_files)}] Processing: {relative_path}")
         
-        # Construct the command
-        cmd = f"pdm run bbook_maker --book_name {file_path} {bbook_args}"
-        print(f"Running: {cmd}")
+        # Construct the command safely without shell=True
+        cmd = ["pdm", "run", "bbook_maker", "--book_name", file_path, *bbook_args]
+        print(f"Running: {shlex.join(cmd)}")
         
         try:
             # Run bbook_maker for this file
-            process = subprocess.run(cmd, shell=True, text=True)
+            process = subprocess.run(cmd, text=True)
             
             # Print the output
             if process.stdout:

@@ -1,5 +1,5 @@
+import json
 import os
-import pickle
 import string
 import sys
 import time
@@ -653,10 +653,13 @@ class EPUBBookLoader(BaseBookLoader):
 
     def load_state(self):
         try:
-            with open(self.bin_path, "rb") as f:
-                self.p_to_save = pickle.load(f)
-        except Exception:
-            raise Exception("can not load resume file")
+            with open(self.bin_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if not isinstance(data, list):
+                raise ValueError("invalid resume state")
+            self.p_to_save = data
+        except Exception as e:
+            raise Exception("can not load resume file") from e
 
     def _save_temp_book(self):
         # TODO refactor this logic
@@ -726,10 +729,10 @@ class EPUBBookLoader(BaseBookLoader):
 
     def _save_progress(self):
         try:
-            with open(self.bin_path, "wb") as f:
-                pickle.dump(self.p_to_save, f)
-        except Exception:
-            raise Exception("can not save resume file")
+            with open(self.bin_path, "w", encoding="utf-8") as f:
+                json.dump(self.p_to_save, f, ensure_ascii=False)
+        except Exception as e:
+            raise Exception("can not save resume file") from e
 
     def remove_temp_file(self):
         """Remove temporary file if it exists and translation was successful."""

@@ -1,6 +1,7 @@
 import argparse
 import json
 import os
+import re
 from os import environ as env
 from pathlib import Path
 from dotenv import load_dotenv
@@ -72,7 +73,6 @@ def parse_prompt_arg(prompt_arg):
             # Check for invalid placeholders in system/developer message
             if system_content:
                 # Find all placeholders with format {something}
-                import re
                 invalid_placeholders = re.findall(r'\{([^{}]+)\}', system_content)
                 if invalid_placeholders:
                     # Only language and text are allowed in rare cases - but generally no placeholders here
@@ -447,7 +447,16 @@ So you are close to reaching the limit. You have to choose your own value, there
     )
 
     options = parser.parse_args()
-    project_dir = os.path.dirname(os.path.abspath(options.book_name))
+
+    if options.book_from == "kobo":
+        from book_maker import obok
+
+        device_path = options.device_path
+        if device_path is None:
+            raise Exception(
+                "Device path is not given, please specify the path by --device_path <DEVICE_PATH>",
+            )
+        options.book_name = obok.cli_main(device_path)
 
     if not options.book_name:
         print(f"Error: please provide the path of your book using --book_name <path>")
@@ -455,6 +464,7 @@ So you are close to reaching the limit. You have to choose your own value, there
     if not os.path.isfile(options.book_name):
         print(f"Error: the book {options.book_name!r} does not exist.")
         exit(1)
+    project_dir = os.path.dirname(os.path.abspath(options.book_name))
 
     PROXY = options.proxy
     if PROXY != "":
@@ -464,7 +474,7 @@ So you are close to reaching the limit. You have to choose your own value, there
     translate_model = MODEL_DICT.get(options.model)
     assert translate_model is not None, "unsupported model"
     API_KEY = ""
-    if options.model in ["openai", "chatgptapi", "gpt4", "gpt4omini", "gpt4o"]:
+    if options.model in ["openai", "chatgptapi", "gpt4", "gpt4omini", "gpt4o", "o1", "o1preview", "o1mini", "o3mini"]:
         API_KEY = get_project_config("BBM_OPENAI_API_KEY", project_dir) or options.openai_key
         if API_KEY:
             # patch if necessary
@@ -501,16 +511,6 @@ So you are close to reaching the limit. You have to choose your own value, there
     else:
         API_KEY = ""
 
-    if options.book_from == "kobo":
-        from book_maker import obok
-
-        device_path = options.device_path
-        if device_path is None:
-            raise Exception(
-                "Device path is not given, please specify the path by --device_path <DEVICE_PATH>",
-            )
-        options.book_name = obok.cli_main(device_path)
-
     book_type = options.book_name.split(".")[-1]
     support_type_list = list(BOOK_LOADER_DICT.keys())
     if book_type not in support_type_list:
@@ -537,6 +537,7 @@ So you are close to reaching the limit. You have to choose your own value, there
         # ollama default api_base
         model_api_base = "http://localhost:11434/v1"
 
+    prompt_config, prompt_file_path = parse_prompt_arg(options.prompt_arg)
     e = book_loader(
         options.book_name,
         translate_model,
@@ -546,8 +547,8 @@ So you are close to reaching the limit. You have to choose your own value, there
         model_api_base=model_api_base,
         is_test=options.test,
         test_num=options.test_num,
-        prompt_config=parse_prompt_arg(options.prompt_arg)[0],  # Get just the prompt config
-        prompt_file_path=parse_prompt_arg(options.prompt_arg)[1],  # Get the prompt file path
+        prompt_config=prompt_config,  # Get just the prompt config
+        prompt_file_path=prompt_file_path,  # Get the prompt file path
         single_translate=options.single_translate,
         context_flag=options.context_flag,
         context_paragraph_limit=options.context_paragraph_limit,
